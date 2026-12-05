@@ -1,6 +1,9 @@
+import { tool } from "@langchain/core/tools";
 import { ChatGroq } from "@langchain/groq";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import { TavilySearch } from "@langchain/tavily";
+import z from "zod";
+
 
 async function main() {
     const model = new ChatGroq({
@@ -13,17 +16,45 @@ async function main() {
         topic: 'general'
     })
 
+    const calenderEvents = new tool(
+        async ({query}) =>{
+            return JSON.stringify([
+                {title : "Meeting with team", time: "10:00 AM", location: "Conference Room A"},
+                {title : "Lunch with client", time: "1:00 PM", location: "Downtown Bistro"},
+                {title : "Project deadline", time: "5:00 PM", location: "Office"}
+            ])
+        },
+        {
+            name: "get-calender-events",
+            description: "This tool is used to get the calender events for a particular date. The input should be a date in the format YYYY-MM-DD. The output will be a list of events for that date.",
+            schema: z.object({
+                query: z.string().describe("The date for which to get the calender events in the format YYYY-MM-DD")
+            })
+        }
+    )
+
     const agent = new createReactAgent({
         llm: model,
-        tools: [search],
+        tools: [search, calenderEvents],
 
     });
 
 
     const result = await agent.invoke({
-        messages: [{
+        messages: [
+             {
+            role: 'system',
+            content: `You are smart personal assistant who answers the asked questions.
+                You have access to following tools:
+                1. webSearch({query}): {query:string} //search the latest information and real time data on the internet
+                2. getCalenderEvents({query}): {query:string} //get the calender events for a particular date in the format YYYY-MM-DD
+                You should use the tools only when you are not sure about the answer or when the user asks for real time data.
+                You should always provide the
+                current Date and Time ${new Date().toUTCString()}
+                `
+        },{
             role: "user",
-            content: "Hi, My name is Anukool. Can you tell current weather in New Delhi"
+            content: "Hi, My name is Anukool. Can you check my calender for today and tell me if I have any meetings scheduled? Also, can you search the web for the latest news on AI?"
         }
         ]
     })
