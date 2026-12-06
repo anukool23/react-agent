@@ -4,8 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "agent": "node --env-file=.env agent.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "agent": "node --env-file=.env agent.js"
   },
   "keywords": [],
   "author": "",
