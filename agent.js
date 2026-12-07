@@ -4,6 +4,8 @@ import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import { TavilySearch } from "@langchain/tavily";
 import z from "zod";
 import { writeFileSync } from "fs";
+import readline from 'node:readline/promises';
+import {MemorySaver} from '@langchain/langgraph'
 
 async function main() {
     const model = new ChatGroq({
@@ -33,14 +35,26 @@ async function main() {
         }
     )
 
+    const checkpointer = new MemorySaver()
     const agent = new createReactAgent({
         llm: model,
         tools: [search, calenderEvents],
-
+        checkpointer,
     });
 
 
-    const result = await agent.invoke({
+    const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+    })
+
+    while (true) {
+        const userInput = await rl.question('You: ');
+        if (userInput.toLowerCase() === 'exit') {
+            console.log('Exiting...');
+            break;
+        }
+        const result = await agent.invoke({
         messages: [
              {
             role: 'system',
@@ -54,18 +68,48 @@ async function main() {
                 `
         },{
             role: "user",
-            content: "Hi, My name is Anukool. Can you check my calender for today and tell me if I have any meetings scheduled? Also, can you search the web for the latest news on AI?"
+            content: userInput
         }
         ]
-    })
+    },
+{
+    configurable:{
+        thread_id: '1'
+    }
+})
 
-    const drawableGraphGraphState =await agent.getGraphAsync()
-    const graphStateImage = await drawableGraphGraphState.drawMermaidPng()
-    const graphStateArrayBuffer = await graphStateImage.arrayBuffer();
-
-    const filePath = './graphState.png';
-    writeFileSync(filePath, new Uint8Array(graphStateArrayBuffer));
     console.log("result", result.messages[result.messages.length - 1].content)
+    }
+
+    rl.close();
+
+
+    // const result = await agent.invoke({
+    //     messages: [
+    //          {
+    //         role: 'system',
+    //         content: `You are smart personal assistant who answers the asked questions.
+    //             You have access to following tools:
+    //             1. webSearch({query}): {query:string} //search the latest information and real time data on the internet
+    //             2. getCalenderEvents({query}): {query:string} //get the calender events for a particular date in the format YYYY-MM-DD
+    //             You should use the tools only when you are not sure about the answer or when the user asks for real time data.
+    //             You should always provide the
+    //             current Date and Time ${new Date().toUTCString()}
+    //             `
+    //     },{
+    //         role: "user",
+    //         content: "Hi, My name is Anukool. Can you check my calender for today and tell me if I have any meetings scheduled? Also, can you search the web for the latest news on AI?"
+    //     }
+    //     ]
+    // })
+
+    // const drawableGraphGraphState =await agent.getGraphAsync()
+    // const graphStateImage = await drawableGraphGraphState.drawMermaidPng()
+    // const graphStateArrayBuffer = await graphStateImage.arrayBuffer();
+
+    // const filePath = './graphState.png';
+    // writeFileSync(filePath, new Uint8Array(graphStateArrayBuffer));
+    // console.log("result", result.messages[result.messages.length - 1].content)
 }
 
 main()
