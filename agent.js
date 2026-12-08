@@ -83,7 +83,7 @@ async function main() {
 
     rl.close();
 
-
+// This is second part of the code which is commented out. It is used to test the agent with a predefined input. You can uncomment it to test the agent without user input.
     // const result = await agent.invoke({
     //     messages: [
     //          {
@@ -103,6 +103,7 @@ async function main() {
     //     ]
     // })
 
+// This is the third part of the code which is commented out. It is used to draw the graph state of the agent. You can uncomment it to see the graph state of the agent.
     // const drawableGraphGraphState =await agent.getGraphAsync()
     // const graphStateImage = await drawableGraphGraphState.drawMermaidPng()
     // const graphStateArrayBuffer = await graphStateImage.arrayBuffer();
