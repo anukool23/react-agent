@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "agent": "node --env-file=.env agent.js"
+    "agent": "node --env-file=.env agent.js",
+    "graph": "node --env-file=.env graph.js"
   },
   "keywords": [],
   "author": "",
