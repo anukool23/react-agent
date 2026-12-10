@@ -8,10 +8,11 @@ import readline from 'node:readline/promises';
 import {MemorySaver} from '@langchain/langgraph'
 
 async function main() {
+    const tools = [search, calenderEvents]
     const model = new ChatGroq({
         model: "openai/gpt-oss-20b",
         temperature: 0,
-    });
+    }).bindTools(tools)
 
     const search = new TavilySearch({
         maxResults: 3,
@@ -38,7 +39,7 @@ async function main() {
     const checkpointer = new MemorySaver()
     const agent = new createReactAgent({
         llm: model,
-        tools: [search, calenderEvents],
+        tools: tools,
         checkpointer,
     });
 
