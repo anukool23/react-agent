@@ -12,6 +12,7 @@ import { MessagesAnnotation, StateGraph } from "@langchain/langgraph";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { TavilySearch } from "@langchain/tavily";
 import z from "zod";
+import { printGraph } from "./utils.js";
 
 
 
@@ -84,6 +85,7 @@ const graph = new StateGraph(MessagesAnnotation)
     const app = graph.compile();
 
     async function main(){
+        await printGraph(app, './graphState2.png')
         const result = await app.invoke({
             messages: [{
                 role:'user',
