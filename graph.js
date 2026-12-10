@@ -8,12 +8,20 @@
 
 import { tool } from "@langchain/core/tools";
 import { ChatGroq } from "@langchain/groq";
-import { MessagesAnnotation, StateGraph } from "@langchain/langgraph";
+import { END, MemorySaver, MessagesAnnotation, StateGraph } from "@langchain/langgraph";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
 import { TavilySearch } from "@langchain/tavily";
 import z from "zod";
 import { printGraph } from "./utils.js";
+import readline from 'node:readline/promises';
 
+
+
+/**
+ * Memory
+ */
+
+const checkpointer = new MemorySaver()
 
 
 /**
@@ -66,7 +74,7 @@ async function callModel(state) {
     return { messages: [response] };
 }
 
-function shouldContinue(state){
+function shouldContinue(state) {
     // console.log("messages",state.messages)
     const lastMessage = state.messages[state.messages.length - 1];
     if (lastMessage.tool_calls?.length) {
@@ -80,20 +88,36 @@ const graph = new StateGraph(MessagesAnnotation)
     .addNode("toolNode", toolNode)
     .addEdge("__start__", "llm")
     .addEdge("toolNode", "llm")
-    .addConditionalEdges("llm", shouldContinue)
+    .addConditionalEdges("llm", shouldContinue,{
+        __end__:END, 
+        toolNode: 'toolNode'
+    })
 
-    const app = graph.compile();
+const app = graph.compile({ checkpointer });
 
-    async function main(){
-        await printGraph(app, './graphState2.png')
+async function main() {
+    // await printGraph(app, './graphState2.png')
+
+    const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+    })
+    while (true) {
+        const userInput = await rl.question('You: ');
+        if (userInput.toLowerCase() === 'exit') {
+            console.log('Exiting...');
+            break;
+        }
         const result = await app.invoke({
             messages: [{
-                role:'user',
-                content:'Whatis current weather in New Delhi'
+                role: 'user',
+                content: userInput
             }]
-        })
+        }, { configurable: { thread_id: '1' } })
         const messages = result.messages
         const finalMessage = messages[messages.length - 1]
         console.log("Final message:", finalMessage.content);
     }
-    main()
+    rl.close()
+}
+main()
